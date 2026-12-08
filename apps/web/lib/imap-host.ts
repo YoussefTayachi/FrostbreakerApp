@@ -14,9 +14,19 @@
  * Server ohnehin selbst ein. Die Liste enthaelt die Anbieter, die in diesem
  * Konto tatsaechlich vorkommen.
  */
+/**
+ * Eigene Domains, deren Postfaecher bei Google Workspace liegen. Aus der
+ * Domain allein nicht zu erkennen, und ein MX-Lookup braucht Nodes "dns",
+ * das hier nicht hinein darf (siehe oben). Gemessen am 2026-12-08: MX von
+ * marketingretaiyn.com und marketingretaiyn.de zeigt auf smtp.google.com
+ * (10 Postfaecher, ueber InboxKit gekauft).
+ */
+const GOOGLE_WORKSPACE_DOMAINS = ["marketingretaiyn.com", "marketingretaiyn.de"];
+
 export function guessImapHost(email: string): string {
   const domain = (email.split("@")[1] ?? "").toLowerCase();
   if (domain.endsWith("gmail.com") || domain.endsWith("googlemail.com")) return "imap.gmail.com";
+  if (GOOGLE_WORKSPACE_DOMAINS.includes(domain)) return "imap.gmail.com";
   if (/(^|\.)(outlook|hotmail|live)\./.test("." + domain) || domain === "outlook.com")
     return "outlook.office365.com";
   if (domain.endsWith("ionos.de") || domain.endsWith("1und1.de")) return "imap.ionos.de";

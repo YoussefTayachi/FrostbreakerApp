@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { bucketName, groupByWeek, isoWeekNumber, reengageSteps, regionOf, REGION_SCHEDULE, senderOfMailbox } from "./wiederkontakt";
 
 describe("senderOfMailbox", () => {
-  it("ordnet die retaiyn-Postfaecher dem richtigen Absender zu", () => {
+  it("ordnet die Google-Postfaecher seit 2026-12-08 dem richtigen Absender zu", () => {
+    for (const d of ["marketingretaiyn.com", "marketingretaiyn.de"]) {
+      for (const l of ["berat", "b.guenes"]) expect(senderOfMailbox(`${l}@${d}`)).toBe("berat");
+      for (const l of ["ramy", "r.tichy", "ramy.tichy"]) expect(senderOfMailbox(`${l}@${d}`)).toBe("ramy");
+    }
+  });
+
+  // Die alten IONOS-Adressen bleiben im Test: messages.eaccount alter
+  // Kontakte traegt sie weiter, und daran haengt die Zuordnung im Wiederkontakt.
+  it("ordnet die alten retaiyn.de-Postfaecher dem richtigen Absender zu", () => {
     for (const m of ["berat@retaiyn.de", "gunesberat@retaiyn.de", "guenb@retaiyn.de", "gb@retaiyn.de", "b.guenes@retaiyn.de", "g.berat@retaiyn.de"]) {
       expect(senderOfMailbox(m)).toBe("berat");
     }
@@ -18,9 +27,9 @@ describe("groupByWeek", () => {
   it("legt jede Rueckkehr in ihre Woche und trennt nach Absender", () => {
     const gruppen = groupByWeek(
       [
-        { id: "a", ooo_until: "2026-10-06", ooo_estimated: false, eaccount: "berat@retaiyn.de" },
-        { id: "b", ooo_until: "2026-10-08", ooo_estimated: true, eaccount: "ramy@retaiyn.de" },
-        { id: "c", ooo_until: "2026-10-07", ooo_estimated: false, eaccount: "gb@retaiyn.de" },
+        { id: "a", ooo_until: "2026-10-06", ooo_estimated: false, eaccount: "berat@marketingretaiyn.com" },
+        { id: "b", ooo_until: "2026-10-08", ooo_estimated: true, eaccount: "ramy@marketingretaiyn.com" },
+        { id: "c", ooo_until: "2026-10-07", ooo_estimated: false, eaccount: "b.guenes@marketingretaiyn.de" },
         { id: "d", ooo_until: "2026-10-14", ooo_estimated: false, eaccount: null },
       ],
       heute
@@ -33,7 +42,7 @@ describe("groupByWeek", () => {
   });
 
   it("holt Rueckkehr in der Vergangenheit in die laufende Woche", () => {
-    const gruppen = groupByWeek([{ id: "x", ooo_until: "2026-09-10", ooo_estimated: false, eaccount: "ramy@retaiyn.de" }], heute);
+    const gruppen = groupByWeek([{ id: "x", ooo_until: "2026-09-10", ooo_estimated: false, eaccount: "ramy@marketingretaiyn.com" }], heute);
     expect(gruppen[0].week).toBe("2026-09-21");
   });
 });
@@ -73,8 +82,8 @@ describe("Herkunft und Sendefenster", () => {
   it("trennt dieselbe Woche und denselben Absender nach Herkunft", () => {
     const g = groupByWeek(
       [
-        { id: "a", ooo_until: "2026-10-06", ooo_estimated: false, eaccount: "berat@retaiyn.de", region: "uk" },
-        { id: "b", ooo_until: "2026-10-06", ooo_estimated: false, eaccount: "berat@retaiyn.de", region: "us" },
+        { id: "a", ooo_until: "2026-10-06", ooo_estimated: false, eaccount: "berat@marketingretaiyn.com", region: "uk" },
+        { id: "b", ooo_until: "2026-10-06", ooo_estimated: false, eaccount: "berat@marketingretaiyn.com", region: "us" },
       ],
       new Date("2026-09-25T10:00:00Z")
     );

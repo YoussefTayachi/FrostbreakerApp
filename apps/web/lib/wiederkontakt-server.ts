@@ -9,6 +9,8 @@
  * auf welche Accounts jemand zugreifen darf (CLAUDE.md).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getApiKey } from "./api-keys";
+import { instantlyRequest } from "./instantly";
 import { hasLeftCompany, parseReturnDate, toIsoDate } from "./crm/ooo-date";
 import {
   bucketName,
@@ -100,19 +102,34 @@ export async function loadWaiting(supabase: SupabaseClient, workspaceId: string)
   });
 }
 
-/** Die Postfaecher des Absenders: aus der juengsten Kampagne dieses Absenders im Workspace. */
+/**
+ * Die Postfaecher des Absenders, live aus Instantly.
+ *
+ * Bis 2026-12-08 kamen sie aus der juengsten Kampagne mit "| Berat" bzw.
+ * "| Ramy" im Namen. Das ging schief, als retaiyn die 50 IONOS-Postfaecher
+ * auf retaiyn.de in Instantly geloescht und durch 10 Google-Postfaecher auf
+ * marketingretaiyn.com/.de ersetzt hat: jeder neue Wochenentwurf erbte 25
+ * Adressen, die es in Instantly nicht mehr gibt. Gemessen am 2026-12-08:
+ * 14 Wiederkontakt-Entwuerfe, alle 25 von 25 Postfaechern auf retaiyn.de.
+ *
+ * Jetzt zaehlt, was Instantly gerade hat, nach senderOfMailbox aufgeteilt.
+ * Ein Aufruf je Entwurf, also hoechstens wenige je Woche. Antwortet
+ * Instantly nicht, bleibt die Liste leer: ein Entwurf ohne Absender faellt
+ * im Formular auf, einer mit toten Absendern nicht.
+ */
 async function mailboxesFor(supabase: SupabaseClient, workspaceId: string, sender: Sender): Promise<string[]> {
-  const { data } = await supabase
-    .from("campaigns")
-    .select("mailboxes, name, created_at")
-    .eq("workspace_id", workspaceId)
-    .order("created_at", { ascending: false })
-    .limit(50);
-  const wanted = sender === "berat" ? /\|\s*Berat\b/ : /\|\s*Ramy\b/;
-  for (const c of (data ?? []) as { mailboxes: string[] | null; name: string }[]) {
-    if (wanted.test(c.name) && c.mailboxes?.length) return c.mailboxes;
+  const apiKey = await getApiKey(supabase, workspaceId, "instantly");
+  if (!apiKey) return [];
+  try {
+    const res = await instantlyRequest<{ items?: { email?: string | null }[] }>(apiKey, "/api/v2/accounts?limit=100");
+    return (res?.items ?? [])
+      .map((a) => (typeof a?.email === "string" ? a.email : ""))
+      .filter((e) => e.includes("@") && senderOfMailbox(e) === sender)
+      .sort();
+  } catch (err) {
+    console.error("wiederkontakt: Postfaecher nicht abrufbar:", (err as Error).message);
+    return [];
   }
-  return [];
 }
 
 /** Spalten, die von der Firma in die Kopie wandern. */

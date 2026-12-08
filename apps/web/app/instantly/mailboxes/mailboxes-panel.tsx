@@ -72,7 +72,10 @@ export default function InstantlyMailboxes({ hasInstantlyKey }: { hasInstantlyKe
     email: "", first_name: "", last_name: "",
     imap_host: "", imap_port: "993", imap_username: "", imap_password: "",
     smtp_host: "", smtp_port: "587", smtp_username: "", smtp_password: "",
-    daily_limit: "50",
+    // Tageslimit je Postfach in Instantly. 15 statt der frueheren 50 der
+    // IONOS-Zeit: ein neu angelegtes Postfach ist frisch und startet niedrig
+    // (Vorgabe fuer die Google-Postfaecher von retaiyn, 2026-12-08).
+    daily_limit: "15",
   });
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkResults, setBulkResults] = useState<BulkRowResult[] | null>(null);
