@@ -842,10 +842,15 @@ def _bulk_match_chunk(apollo_ids: list[str], api_key: str) -> list[dict]:
     Firmendomain (die Suche liefert davon nichts, siehe parse_apollo_person).
 
     reveal_phone_number bleibt bewusst aus: Telefonnummern kosten 8 Credits
-    statt 1 und Apollo liefert sie ohnehin nur asynchron per Webhook."""
+    statt 1 und Apollo liefert sie ohnehin nur asynchron per Webhook.
+
+    reveal_personal_emails ist seit 2026-12-08 ebenfalls aus: angeschrieben
+    wird nur die Firmenadresse (Feld email), die private Adresse wurde nie
+    verwendet. Ziel laut Youssef: 1 statt 2 Credits je Lead, ab Jaenner 2027
+    mit Apollo Basic (2.500 Credits im Monat). Der Messwert gehoert hierher,
+    sobald der erste Lauf mit 50 Leads durch ist."""
     body = {
         "details": [{"id": pid} for pid in apollo_ids],
-        "reveal_personal_emails": True,
     }
     try:
         r = httpx.post(BULK_MATCH_URL, json=body, headers=_headers(api_key), timeout=60)
